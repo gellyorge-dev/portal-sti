@@ -1,0 +1,42 @@
+name: Publicar Portal STI na VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: portal-sti-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publicar e verificar stipmm.org
+        shell: bash
+        env:
+          DEPLOY_KEY: ${{ secrets.PORTAL_DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$work/key"
+          printf '%s\n' '124.198.129.152 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMmNRyGxzsDSNZUNFseZ4l5k9/apWNzQcInVnMH1xy4C' > "$work/known_hosts"
+
+          output=$(ssh -T -i "$work/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" \
+            -o ConnectTimeout=15 portal-deploy@124.198.129.152 deploy)
+          printf '%s\n' "$output"
+          commit=${output##* }
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+
+          curl -fsS --retry 3 --max-time 15 \
+            "https://raw.githubusercontent.com/gellyorge-dev/portal-sti/$commit/index.html" -o "$work/expected.html"
+          curl -fsS --retry 3 --max-time 15 \
+            "https://stipmm.org/?deploy=$commit" -o "$work/public.html"
+          cmp "$work/expected.html" "$work/public.html"
