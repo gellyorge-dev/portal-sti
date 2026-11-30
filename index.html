@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal STI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#0f1a2e; --muted:#6b7690; --blue:#2f6bff; --bg:#eef1f6; --line:#e3e8f1; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; font-family:"DM Sans",system-ui,"Segoe UI",Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  a { color:inherit; text-decoration:none; }
+
+  .page { width:100%; max-width:1280px; margin:0 auto; padding:0 76px; min-height:100vh; display:flex; flex-direction:column; }
+
+  nav { display:flex; align-items:center; justify-content:space-between; height:80px; }
+  nav img { height:38px; width:auto; display:block; }
+  html { scroll-behavior:smooth; }
+  section { scroll-margin-top:16px; }
+  .links { display:flex; gap:32px; font-size:14px; font-weight:500; }
+  .links a { padding:8px 0; border-bottom:2px solid transparent; transition:color .2s, border-color .2s; }
+  .links a:hover { color:var(--blue); border-color:var(--blue); }
+  .nav-space { width:92px; }
+
+  .hero {
+    display:flex; align-items:center; justify-content:space-between; gap:24px;
+    border-radius:28px; padding:22px 40px;
+    background:
+      radial-gradient(circle at 85% 20%, #ffffffcc 0 8%, transparent 35%),
+      radial-gradient(circle at 20% 100%, #ffffff99 0 10%, transparent 40%),
+      linear-gradient(135deg,#9fc3ee 0%,#c7dcf5 55%,#a8cbf0 100%);
+  }
+  .hero h1 { margin:0; font-size:clamp(26px,2.6vw,34px); letter-spacing:-1px; line-height:1.1; }
+  .hero p { margin:8px 0 0; font-size:15px; color:#35507a; }
+
+  section { margin-top:28px; }
+  .head { display:flex; align-items:center; gap:14px; margin-bottom:16px; }
+  .head h2 { margin:0; font-size:21px; letter-spacing:-.4px; }
+
+  /* Carrossel com as setas nas laterais (criadas pelo script; somem se todos os cards couberem) */
+  .carousel { position:relative; }
+  .nav-btn {
+    position:absolute; top:50%; z-index:2; transform:translateY(-50%);
+    width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--ink);
+    font-size:18px; cursor:pointer; display:grid; place-items:center;
+    box-shadow:0 6px 18px rgba(15,26,46,.14); transition:background .2s, color .2s, transform .2s;
+  }
+  .nav-btn.prev { left:-62px; }   /* fora dos cards, na margem lateral */
+  .nav-btn.next { right:-62px; }
+  .nav-btn:hover { background:var(--blue); border-color:var(--blue); color:#fff; transform:translateY(-50%) scale(1.06); }
+  .nav-btn[hidden], .nav-btn:disabled { display:none; }
+
+  /* Carrossel: cards ocupam toda a largura (3 visíveis); os extras entram ao lado */
+  .grid {
+    --gap:18px; --visible:3;
+    display:flex; gap:var(--gap);
+    overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none;
+    padding:8px 4px 26px; margin:-8px -4px -26px; /* espaço para a sombra e o hover não serem cortados */
+    scroll-padding-inline:4px;
+  }
+  .grid::-webkit-scrollbar { display:none; }
+  .card {
+    flex:0 0 calc((100% - (var(--visible) - 1) * var(--gap)) / var(--visible));
+    scroll-snap-align:start;
+    height:132px;
+    display:flex; flex-direction:column; justify-content:space-between;
+    background:#fff; border:1px solid var(--line); border-radius:26px; padding:22px 24px;
+    box-shadow:0 1px 2px rgba(15,26,46,.04);
+    transition:transform .2s, box-shadow .2s, border-color .2s;
+  }
+  .card:hover { transform:translateY(-3px); border-color:var(--c); box-shadow:0 16px 32px rgba(15,26,46,.10); }
+  .top { display:flex; align-items:center; justify-content:space-between; }
+  .tile { width:52px; height:52px; display:grid; place-items:center; }
+  .tile img { width:50px; height:50px; object-fit:contain; display:block; }
+  .txt h3 { margin:0; font-size:18px; letter-spacing:-.2px; }
+  .arrow { width:36px; height:36px; border-radius:50%; background:#eef3ff; color:var(--blue); display:grid; place-items:center; font-size:16px; transition:background .2s, color .2s; }
+  .card:hover .arrow { background:var(--blue); color:#fff; }
+
+  footer { margin-top:auto; padding:32px 0 24px; text-align:center; font-size:13px; color:var(--muted); }
+
+  @media (max-width:1000px) {
+    .page { padding:0 32px; }
+    .grid { --visible:2; }
+    .nav-btn.prev { left:-14px; }
+    .nav-btn.next { right:-14px; }
+  }
+  /* Celular: cards pequenos, um embaixo do outro, sem carrossel */
+  @media (max-width:700px) {
+    .page { padding:0 14px; }
+    nav { height:64px; }
+    nav img { height:32px; }
+    .links, .nav-space { display:none; }
+    .hero { padding:18px 20px; border-radius:22px; }
+    .hero h1 { font-size:24px; }
+    .hero p { font-size:13.5px; margin-top:6px; }
+
+    section { margin-top:22px; }
+    .head { margin-bottom:10px; }
+    .head h2 { font-size:18px; }
+
+    .nav-btn { display:none; }
+    .grid { flex-direction:column; gap:10px; overflow:visible; scroll-snap-type:none; padding:0; margin:0; }
+    .card {
+      flex:none; width:100%; height:auto; min-height:60px;
+      display:grid; grid-template-columns:auto 1fr auto; align-items:center; column-gap:14px;
+      padding:12px 16px; border-radius:18px;
+    }
+    .card:hover { transform:none; box-shadow:0 1px 2px rgba(15,26,46,.04); }
+    .card:active { border-color:var(--c); background:#f7f9fd; }
+    .top { display:contents; }          /* ícone e seta passam a ficar na mesma linha do texto */
+    .tile { order:1; width:40px; height:40px; }
+    .tile img { width:38px; height:38px; }
+    .txt { order:2; min-width:0; }
+    .arrow { order:3; width:32px; height:32px; font-size:15px; }
+    .txt h3 { font-size:16px; }
+    footer { padding:24px 0 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<nav>
+    <img src="assets/img/logo-sti.png" alt="STI">
+    <div class="links">
+        <a href="#sistemas">Sistemas</a>
+        <a href="#sistemasAdm">Administrativos</a>
+        <a href="#monitoramento">Monitoramento</a>
+    </div>
+    <span class="nav-space"></span>
+</nav>
+
+  <header class="hero">
+    <div>
+      <h1>Bem-vindo ao Portal STI</h1>
+      <p>Acesse os sistemas e ferramentas de forma rápida e organizada.</p>
+    </div>
+  </header>
+
+  <section id="sistemas">
+    <div class="head">
+      <h2>Sistemas</h2>
+    </div>
+    <div class="grid">
+        <a class="card" href="https://gestocklite.stipmm.org/" style="--c:#f59e0b">
+          <div class="top"><div class="tile"><img src="assets/img/gestock-lite.svg" alt=""></div></div>
+          <div class="txt"><h3>GeStock Lite</h3></div>
+        </a>
+        <a class="card" href="https://gellypi.stipmm.org/" style="--c:#2f6bff">
+          <div class="top"><div class="tile"><img src="assets/img/glpi.svg" alt=""></div></div>
+          <div class="txt"><h3>GellyPI</h3></div>
+        </a>
+    </div>
+  </section>
+
+  <section id="sistemasAdm">
+    <div class="head">
+      <h2>Sistemas Administrativos</h2>
+    </div>
+    <div class="grid">
+        <a class="card" href="https://gestock.stipmm.org/" style="--c:#f08a24">
+          <div class="top"><div class="tile"><img src="assets/img/gestock.svg" alt=""></div></div>
+          <div class="txt"><h3>GeStock</h3></div>
+        </a>
+    </div>
+  </section>
+
+  <section id="monitoramento">
+    <div class="head">
+      <h2>Monitoramento e automação</h2>
+    </div>
+    <div class="grid">
+        <a class="card" href="https://grafana.stipmm.org/" style="--c:#f46800">
+          <div class="top"><div class="tile"><img src="assets/img/grafana.svg" alt=""></div></div>
+          <div class="txt"><h3>Grafana</h3></div>
+        </a>
+        <a class="card" href="https://zabbix.stipmm.org/" style="--c:#cb2415">
+          <div class="top"><div class="tile"><img src="assets/img/zabbix.svg" alt=""></div></div>
+          <div class="txt"><h3>Zabbix</h3></div>
+        </a>
+        <a class="card" href="https://n8n.stipmm.org/" style="--c:#ea4b71">
+          <div class="top"><div class="tile"><img src="assets/img/n8n.svg" alt=""></div></div>
+          <div class="txt"><h3>n8n</h3></div>
+        </a>
+    </div>
+  </section>
+
+  <footer>STI • Portal de Sistemas</footer>
+</div>
+
+<script>
+  document.querySelectorAll('section').forEach(function (sec) {
+    var grid = sec.querySelector('.grid');
+    if (!grid) return;
+
+    var wrap = document.createElement('div');
+    wrap.className = 'carousel';
+    grid.parentNode.insertBefore(wrap, grid);
+    wrap.appendChild(grid);
+
+    var prev = document.createElement('button');
+    prev.type = 'button'; prev.className = 'nav-btn prev'; prev.setAttribute('aria-label', 'Anterior'); prev.textContent = '←';
+    var next = document.createElement('button');
+    next.type = 'button'; next.className = 'nav-btn next'; next.setAttribute('aria-label', 'Próximo'); next.textContent = '→';
+    wrap.appendChild(prev); wrap.appendChild(next);
+
+    function update() {
+      var max = grid.scrollWidth - grid.clientWidth;
+      var overflow = max > 2;
+      prev.hidden = !overflow || grid.scrollLeft <= 2;
+      next.hidden = !overflow || grid.scrollLeft >= max - 2;
+    }
+
+    function go(dir) {
+      var card = grid.querySelector('.card');
+      if (!card) return;
+      var gap = parseFloat(getComputedStyle(grid).columnGap) || 18;
+      var step = card.getBoundingClientRect().width + gap;
+      var page = Math.max(1, Math.floor(grid.clientWidth / step)) * step;
+      grid.scrollBy({ left: dir * page, behavior: 'smooth' });
+    }
+
+    prev.addEventListener('click', function () { go(-1); });
+    next.addEventListener('click', function () { go(1); });
+    grid.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    new MutationObserver(update).observe(grid, { childList: true }); 
+    update();
+  });
+</script>
+</body>
+</html>
