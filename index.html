@@ -4,6 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Portal STI</title>
+<script>
+  /* Tema de Natal: liga sozinho de 1º/12 a 6/01 (Dia de Reis).
+     Para testar fora da época: ?tema=natal  ·  para desligar: ?tema=normal */
+  (function () {
+    var forcado = new URLSearchParams(location.search).get('tema');
+    var hoje = new Date(), mes = hoje.getMonth(), dia = hoje.getDate();
+    var epoca = mes === 11 || (mes === 0 && dia <= 6);
+    if (forcado === 'natal' || (forcado !== 'normal' && epoca)) {
+      document.documentElement.classList.add('natal');
+    }
+  })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -142,6 +154,50 @@
   @media (max-width:700px) {
     .whatsapp-float { right: 16px; bottom: 16px; width: 54px; height: 54px; }
   }
+
+  /* ===================== Tema de Natal (html.natal) ===================== */
+  .natal-only { display:none; }
+  html.natal .natal-only { display:revert; }
+  html.natal { --blue:#c0302b; --bg:#f7f3ea; --line:#ebe2cf; }
+  html.natal body {
+    background:
+      radial-gradient(circle at 10% 0%, #fff 0 18%, transparent 45%),
+      var(--bg);
+  }
+  /* Varal de luzes no topo da página */
+  html.natal body::before {
+    content:""; position:fixed; top:0; left:0; right:0; height:22px; z-index:50; pointer-events:none;
+    background:
+      radial-gradient(circle at 12px 14px, #e53935 0 4px, transparent 5px) 0 0/96px 22px,
+      radial-gradient(circle at 36px 10px, #fbc02d 0 4px, transparent 5px) 0 0/96px 22px,
+      radial-gradient(circle at 60px 14px, #43a047 0 4px, transparent 5px) 0 0/96px 22px,
+      radial-gradient(circle at 84px 10px, #1e88e5 0 4px, transparent 5px) 0 0/96px 22px,
+      linear-gradient(#2e3b2f, #2e3b2f) 0 6px/100% 1.5px no-repeat;
+    animation:piscar 2.4s steps(2) infinite;
+  }
+  @keyframes piscar { 50% { filter:brightness(1.35) saturate(1.2); } }
+
+  html.natal .hero {
+    position:relative; overflow:hidden; color:#fff;
+    background:
+      radial-gradient(circle at 88% 18%, #ffffff33 0 6%, transparent 30%),
+      radial-gradient(circle at 15% 110%, #ffffff22 0 12%, transparent 40%),
+      linear-gradient(135deg, #17402a 0%, #1f5a37 55%, #24683f 100%);
+  }
+  html.natal .hero p { color:#d9ecdf; }
+  html.natal .hero h1 .natal-only { color:#f4cf5d; }
+  /* Faixa de bengala doce na base do banner */
+  html.natal .hero::after {
+    content:""; position:absolute; left:0; right:0; bottom:0; height:6px;
+    background:repeating-linear-gradient(135deg, #c0302b 0 12px, #fff 12px 24px);
+  }
+  .hero-enfeite { font-size:46px; line-height:1; filter:drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
+  html.natal .card:hover .arrow { background:#1f5a37; }
+  html.natal .arrow { background:#fbeceb; }
+  html.natal .head h2::after { content:" ✦"; color:#d4a017; font-size:.8em; }
+  html.natal .nav-btn:hover { background:#c0302b; border-color:#c0302b; }
+  .neve { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:40; }
+  @media (max-width:700px) { .hero-enfeite { font-size:34px; } }
 </style>
 </head>
 <body>
@@ -159,9 +215,10 @@
 
   <header class="hero">
     <div>
-      <h1>Bem-vindo ao Portal STI</h1>
-      <p>Acesse os sistemas e ferramentas de forma rápida e organizada.</p>
+      <h1>Bem-vindo ao Portal STI<span class="natal-only"> · Boas festas!</span></h1>
+      <p>Acesse os sistemas e ferramentas de forma rápida e organizada.<span class="natal-only"> A equipe STI deseja um feliz Natal e um ótimo ano novo.</span></p>
     </div>
+    <div class="hero-enfeite natal-only" aria-hidden="true">🎄</div>
   </header>
 
   <section id="sistemas">
@@ -274,6 +331,40 @@
     new MutationObserver(update).observe(grid, { childList: true }); 
     update();
   });
+</script>
+<script>
+  /* Neve leve do tema de Natal (desligada para quem pede menos movimento no sistema). */
+  (function () {
+    if (!document.documentElement.classList.contains('natal')) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var canvas = document.createElement('canvas');
+    canvas.className = 'neve'; canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext('2d'), w, h, escala = window.devicePixelRatio || 1, flocos = [];
+    function medir() {
+      w = window.innerWidth; h = window.innerHeight;
+      canvas.width = w * escala; canvas.height = h * escala;
+      ctx.setTransform(escala, 0, 0, escala, 0, 0);
+    }
+    medir(); window.addEventListener('resize', medir);
+    var total = Math.min(140, Math.round(window.innerWidth / 11));
+    for (var i = 0; i < total; i++) {
+      flocos.push({ x: Math.random() * w, y: Math.random() * h, r: 1.6 + Math.random() * 3.2, v: .35 + Math.random() * 1, fase: Math.random() * 6 });
+    }
+    function quadro(t) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = 'rgba(70,95,130,.75)'; ctx.shadowBlur = 5;
+      for (var i = 0; i < flocos.length; i++) {
+        var f = flocos[i];
+        f.y += f.v; f.x += Math.sin(t / 1400 + f.fase) * .35;
+        if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+      }
+      requestAnimationFrame(quadro);
+    }
+    requestAnimationFrame(quadro);
+  })();
 </script>
 <a class="whatsapp-float" href="https://wa.me/552835206713" target="_blank" rel="noopener noreferrer" aria-label="Falar com o suporte STI pelo WhatsApp">
   <svg viewBox="0 0 32 32" role="img" aria-hidden="true">
